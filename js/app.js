@@ -551,4 +551,100 @@ document.addEventListener("DOMContentLoaded", () => {
                 <label for="journalInstrument">Instrument</label>
                 <select id="journalInstrument">
                     ${instruments.map(item => `<option>${item}</option>`).join("")}
+                    
+                </select>
+
+                <label for="journalDirection">Direction</label>
+                <select id="journalDirection">
+                    <option value="Buy">Buy</option>
+                    <option value="Sell">Sell</option>
+                </select>
+
+                <label for="journalEntry">Entry Price</label>
+                <input id="journalEntry" type="number" step="any" placeholder="Entry price">
+
+                <label for="journalExit">Exit Price</label>
+                <input id="journalExit" type="number" step="any" placeholder="Exit price">
+
+                <label for="journalResult">Profit / Loss</label>
+                <input id="journalResult" type="number" step="any" placeholder="e.g. 15 or -5">
+
+                <label for="journalNotes">Trade Notes</label>
+                <textarea id="journalNotes" placeholder="Why did you take this trade?"></textarea>
+
+                <button class="primary-button" id="saveJournal">Save Trade</button>
+            </div>
+
+            <div class="info-section">
+                <h3>Saved Trades (${records.length})</h3>
+                ${records.length ? records.map(trade => `
+                    <div style="padding:14px 0;border-bottom:1px solid var(--border);">
+                        <strong>${trade.instrument} — ${trade.direction}</strong>
+                        <p>Entry: ${trade.entry} | Exit: ${trade.exit}</p>
+                        <p>${money(Number(trade.result))}</p>
+                        <p>${escapeHTML(trade.notes || "")}</p>
+                        <small>${new Date(trade.createdAt).toLocaleString()}</small>
+                        <button class="secondary-button" data-delete-trade="${trade.id}">Delete</button>
+                    </div>
+                `).join("") : "<p>No trades recorded yet.</p>"}
+            </div>
+        `;
+
+        $("saveJournal").addEventListener("click", () => {
+            const entry = $("journalEntry").value;
+            const exit = $("journalExit").value;
+            const result = $("journalResult").value;
+
+            if (entry === "" || exit === "" || result === "") {
+                alert("Please enter entry, exit and profit/loss.");
+                return;
+            }
+
+            const saved = ChaseStorage.saveJournalTrade({
+                instrument: $("journalInstrument").value,
+                direction: $("journalDirection").value,
+                entry: Number(entry),
+                exit: Number(exit),
+                result: Number(result),
+                currency: currency(),
+                notes: $("journalNotes").value
+            });
+
+            if (saved) {
+                alert("Trade saved successfully.");
+                renderJournal();
+            } else {
+                alert("Could not save this trade.");
+            }
+        });
+
+        container.querySelectorAll("[data-delete-trade]").forEach(button => {
+            button.addEventListener("click", () => {
+                if (confirm("Delete this trade record?")) {
+                    ChaseStorage.deleteJournalTrade(button.dataset.deleteTrade);
+                    renderJournal();
+                }
+            });
+        });
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
+    /* INITIALIZE APP */
+
+    $("currentYear").textContent = new Date().getFullYear();
+
+    initializeSetup();
+    renderAllCalculators();
+
+});
+
      
